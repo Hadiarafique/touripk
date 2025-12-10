@@ -1,0 +1,311 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Payment - {{ booking.booking_reference }} | TouriPK{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <!-- Payment Header -->
+            <div class="text-center mb-4">
+                <i class="fas fa-credit-card text-primary" style="font-size: 3rem;"></i>
+                <h2 class="mt-3">Complete Your Payment</h2>
+                <p class="text-muted">Secure your booking by completing the payment</p>
+            </div>
+
+            <!-- Booking Summary -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-receipt"></i> Booking Summary</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <strong>Booking Reference:</strong>
+                        </div>
+                        <div class="col-6 text-end">
+                            <span class="badge bg-info">{{ booking.booking_reference }}</span>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <strong>Package:</strong>
+                        </div>
+                        <div class="col-6 text-end">
+                            {{ booking.package.name }}
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <strong>Tour Operator:</strong>
+                        </div>
+                        <div class="col-6 text-end">
+                            {{ booking.package.company.name }}
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <strong>Travel Date:</strong>
+                        </div>
+                        <div class="col-6 text-end">
+                            {{ booking.travel_date|date:"F d, Y" }}
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <strong>Travelers:</strong>
+                        </div>
+                        <div class="col-6 text-end">
+                            {{ booking.num_adults }} Adult(s){% if booking.num_children > 0 %}, {{ booking.num_children }} Child(ren){% endif %}
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="row">
+                        <div class="col-6">
+                            <h5><strong>Total Amount:</strong></h5>
+                        </div>
+                        <div class="col-6 text-end">
+                            <h4 class="text-success"><strong>PKR {{ booking.total_amount|floatformat:0 }}</strong></h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payment Methods -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="fas fa-mobile-alt"></i> Select Payment Method</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Demo Notice -->
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i> 
+                        <strong>DEMO MODE:</strong> This is a prototype payment system. No real money will be charged. 
+                        In production, this will integrate with actual JazzCash payment gateway.
+                    </div>
+
+                    <form method="POST" action="{% url 'packages:process_payment' booking.id %}" id="paymentForm">
+                        {% csrf_token %}
+                        
+                        <!-- Payment Method Selection -->
+                        <div class="mb-4">
+                            <label class="form-label"><strong>Choose Payment Method:</strong></label>
+                            
+                            <!-- JazzCash Option -->
+                            <div class="form-check payment-option p-3 mb-3 border rounded">
+                                <input class="form-check-input" type="radio" name="payment_method" id="jazzcash" value="jazzcash" checked>
+                                <label class="form-check-label w-100" for="jazzcash">
+                                    <div class="d-flex align-items-center">
+                                        <img src="https://www.jazzcash.com.pk/assets/themes/jazzcash/img/logo.png" alt="JazzCash" style="height: 40px; margin-right: 15px;">
+                                        <div>
+                                            <strong>JazzCash Mobile Account</strong>
+                                            <div class="text-muted small">Pay using your JazzCash mobile wallet</div>
+                                        </div>
+                                    </div>
+                                </label>
+                            </div>
+
+                            <!-- EasyPaisa Option -->
+                            <div class="form-check payment-option p-3 mb-3 border rounded">
+                                <input class="form-check-input" type="radio" name="payment_method" id="easypaisa" value="easypaisa">
+                                <label class="form-check-label w-100" for="easypaisa">
+                                    <div class="d-flex align-items-center">
+                                        <i class="fas fa-mobile-alt fa-3x text-success me-3"></i>
+                                        <div>
+                                            <strong>EasyPaisa Mobile Account</strong>
+                                            <div class="text-muted small">Pay using your EasyPaisa mobile wallet</div>
+                                        </div>
+                                    </div>
+                                </label>
+                            </div>
+
+                            <!-- Bank Transfer Option -->
+                            <div class="form-check payment-option p-3 mb-3 border rounded">
+                                <input class="form-check-input" type="radio" name="payment_method" id="bank" value="bank">
+                                <label class="form-check-label w-100" for="bank">
+                                    <div class="d-flex align-items-center">
+                                        <i class="fas fa-university fa-3x text-primary me-3"></i>
+                                        <div>
+                                            <strong>Bank Transfer</strong>
+                                            <div class="text-muted small">Direct bank transfer (Manual verification required)</div>
+                                        </div>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Payment Details -->
+                        <div id="jazzcashDetails" class="payment-details">
+                            <div class="alert alert-info">
+                                <h6><i class="fas fa-info-circle"></i> JazzCash Payment Instructions:</h6>
+                                <ol class="mb-0">
+                                    <li>Enter your JazzCash mobile number below</li>
+                                    <li>Click "Proceed to Payment"</li>
+                                    <li>You will receive a payment request on your JazzCash app</li>
+                                    <li>Approve the payment in your JazzCash app</li>
+                                    <li>Your booking will be confirmed instantly</li>
+                                </ol>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">JazzCash Mobile Number <span class="text-danger">*</span></label>
+                                <input type="tel" class="form-control" name="jazzcash_phone" placeholder="03XX-XXXXXXX" pattern="[0-9]{4}-[0-9]{7}" required>
+                                <small class="text-muted">Format: 03XX-XXXXXXX</small>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Transaction PIN (Demo)</label>
+                                <input type="password" class="form-control" name="transaction_pin" placeholder="Enter 4-digit PIN" maxlength="4">
+                                <small class="text-muted">In demo mode, any 4-digit PIN will work</small>
+                            </div>
+                        </div>
+
+                        <div id="easypaisaDetails" class="payment-details" style="display: none;">
+                            <div class="alert alert-info">
+                                <p class="mb-0">EasyPaisa integration coming soon. For now, please use JazzCash or Bank Transfer.</p>
+                            </div>
+                        </div>
+
+                        <div id="bankDetails" class="payment-details" style="display: none;">
+                            <div class="alert alert-info">
+                                <h6><i class="fas fa-university"></i> Bank Transfer Details:</h6>
+                                <p><strong>Bank:</strong> Meezan Bank</p>
+                                <p><strong>Account Title:</strong> TouriPK Services</p>
+                                <p><strong>Account Number:</strong> 01234567890</p>
+                                <p class="mb-0"><strong>IBAN:</strong> PK12MEZN0001234567890</p>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Transaction ID/Reference <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" name="transaction_id" placeholder="Enter bank transaction reference">
+                            </div>
+                        </div>
+
+                        <!-- Terms & Conditions -->
+                        <div class="form-check mb-4">
+                            <input class="form-check-input" type="checkbox" id="terms" required>
+                            <label class="form-check-label" for="terms">
+                                I agree to the <a href="#" data-bs-toggle="modal" data-bs-target="#termsModal">Terms & Conditions</a> and cancellation policy
+                            </label>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <a href="{% url 'packages:package_list' %}" class="btn btn-outline-secondary w-100">
+                                    <i class="fas fa-arrow-left"></i> Cancel
+                                </a>
+                            </div>
+                            <div class="col-md-6">
+                                <button type="submit" class="btn btn-success w-100 btn-lg">
+                                    <i class="fas fa-lock"></i> Proceed to Payment
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Security Notice -->
+            <div class="text-center text-muted">
+                <i class="fas fa-shield-alt"></i> Your payment is secure and encrypted
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Terms Modal -->
+<div class="modal fade" id="termsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Terms & Conditions</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <h6>Booking Terms:</h6>
+                <ul>
+                    <li>Payment is required to confirm your booking</li>
+                    <li>Cancellations made 7+ days before travel date: 80% refund</li>
+                    <li>Cancellations made 3-7 days before: 50% refund</li>
+                    <li>Cancellations within 3 days: No refund</li>
+                    <li>Tour operator reserves the right to cancel due to weather or safety concerns</li>
+                </ul>
+                <h6>Payment Terms:</h6>
+                <ul>
+                    <li>All prices are in Pakistani Rupees (PKR)</li>
+                    <li>Payment must be completed within 24 hours of booking</li>
+                    <li>Refunds take 7-10 business days to process</li>
+                </ul>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">I Understand</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.payment-option {
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.payment-option:hover {
+    background-color: #f8f9fa;
+    border-color: #007bff !important;
+}
+
+.payment-option input[type="radio"]:checked ~ label {
+    color: #007bff;
+}
+
+.payment-details {
+    animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+</style>
+
+<script>
+// Show/hide payment details based on selection
+document.querySelectorAll('input[name="payment_method"]').forEach(radio => {
+    radio.addEventListener('change', function() {
+        document.querySelectorAll('.payment-details').forEach(detail => {
+            detail.style.display = 'none';
+        });
+        
+        if (this.value === 'jazzcash') {
+            document.getElementById('jazzcashDetails').style.display = 'block';
+        } else if (this.value === 'easypaisa') {
+            document.getElementById('easypaisaDetails').style.display = 'block';
+        } else if (this.value === 'bank') {
+            document.getElementById('bankDetails').style.display = 'block';
+        }
+    });
+});
+
+// Form submission
+document.getElementById('paymentForm').addEventListener('submit', function(e) {
+    const paymentMethod = document.querySelector('input[name="payment_method"]:checked').value;
+    
+    if (paymentMethod === 'jazzcash') {
+        const phone = document.querySelector('input[name="jazzcash_phone"]').value;
+        if (!phone) {
+            e.preventDefault();
+            alert('Please enter your JazzCash mobile number');
+            return;
+        }
+    }
+    
+    // Show loading
+    const btn = this.querySelector('button[type="submit"]');
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+    btn.disabled = true;
+});
+</script>
+
+{% endblock %}

@@ -1,0 +1,784 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard - TouriPK{% endblock %}
+
+{% block content %}
+<style>
+    /* Dashboard Specific Styles */
+    .dashboard-container {
+        padding: 2rem 0;
+        min-height: 100vh;
+    }
+    
+    /* Profile Header */
+    .profile-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 24px;
+        padding: 2.5rem;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 20px 60px rgba(102, 126, 234, 0.3);
+    }
+    
+    .profile-header::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -20%;
+        width: 60%;
+        height: 200%;
+        background: rgba(255,255,255,0.1);
+        transform: rotate(30deg);
+        pointer-events: none;
+    }
+    
+    .avatar-wrapper {
+        position: relative;
+        width: 100px;
+        height: 100px;
+    }
+    
+    .avatar-circle-advanced {
+        width: 100px;
+        height: 100px;
+        background: linear-gradient(135deg, #fff 0%, #f0f0f0 100%);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2.5rem;
+        color: #667eea;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        border: 4px solid rgba(255,255,255,0.3);
+    }
+    
+    .online-indicator {
+        position: absolute;
+        bottom: 5px;
+        right: 5px;
+        width: 20px;
+        height: 20px;
+        background: #00d26a;
+        border-radius: 50%;
+        border: 3px solid white;
+        animation: pulse-green 2s infinite;
+    }
+    
+    @keyframes pulse-green {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(0, 210, 106, 0.4); }
+        50% { box-shadow: 0 0 0 10px rgba(0, 210, 106, 0); }
+    }
+    
+    /* Stats Cards */
+    .stat-card-advanced {
+        background: white;
+        border-radius: 20px;
+        padding: 1.5rem;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        position: relative;
+        overflow: hidden;
+        border: none;
+    }
+    
+    .stat-card-advanced:hover {
+        transform: translateY(-10px);
+        box-shadow: 0 20px 50px rgba(0,0,0,0.15);
+    }
+    
+    .stat-card-advanced::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, var(--stat-color-start), var(--stat-color-end));
+    }
+    
+    .stat-card-advanced.destinations { --stat-color-start: #667eea; --stat-color-end: #764ba2; }
+    .stat-card-advanced.products { --stat-color-start: #11998e; --stat-color-end: #38ef7d; }
+    .stat-card-advanced.bookings { --stat-color-start: #f093fb; --stat-color-end: #f5576c; }
+    .stat-card-advanced.transport { --stat-color-start: #4facfe; --stat-color-end: #00f2fe; }
+    
+    .stat-icon-wrapper {
+        width: 60px;
+        height: 60px;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+    }
+    
+    .stat-icon-wrapper.destinations { background: linear-gradient(135deg, #667eea, #764ba2); }
+    .stat-icon-wrapper.products { background: linear-gradient(135deg, #11998e, #38ef7d); }
+    .stat-icon-wrapper.bookings { background: linear-gradient(135deg, #f093fb, #f5576c); }
+    .stat-icon-wrapper.transport { background: linear-gradient(135deg, #4facfe, #00f2fe); }
+    
+    .stat-value {
+        font-size: 2rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, #333, #666);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+    
+    .stat-trend {
+        font-size: 0.75rem;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-weight: 600;
+    }
+    
+    .stat-trend.up { background: rgba(0, 210, 106, 0.1); color: #00d26a; }
+    .stat-trend.down { background: rgba(255, 71, 87, 0.1); color: #ff4757; }
+    
+    /* Quick Actions Grid */
+    .quick-action-card {
+        background: white;
+        border-radius: 20px;
+        padding: 1.5rem;
+        text-align: center;
+        transition: all 0.4s ease;
+        border: 2px solid transparent;
+        cursor: pointer;
+        text-decoration: none;
+        display: block;
+    }
+    
+    .quick-action-card:hover {
+        transform: translateY(-8px);
+        border-color: #667eea;
+        box-shadow: 0 15px 40px rgba(102, 126, 234, 0.2);
+    }
+    
+    .quick-action-icon {
+        width: 70px;
+        height: 70px;
+        border-radius: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.8rem;
+        color: white;
+        margin: 0 auto 1rem;
+        transition: all 0.3s ease;
+    }
+    
+    .quick-action-card:hover .quick-action-icon {
+        transform: scale(1.1) rotate(5deg);
+    }
+    
+    .quick-action-icon.explore { background: linear-gradient(135deg, #667eea, #764ba2); }
+    .quick-action-icon.weather { background: linear-gradient(135deg, #4facfe, #00f2fe); }
+    .quick-action-icon.shop { background: linear-gradient(135deg, #11998e, #38ef7d); }
+    .quick-action-icon.calculator { background: linear-gradient(135deg, #f093fb, #f5576c); }
+    .quick-action-icon.booking { background: linear-gradient(135deg, #fa709a, #fee140); }
+    .quick-action-icon.chat { background: linear-gradient(135deg, #a18cd1, #fbc2eb); }
+    
+    /* Content Cards */
+    .content-card {
+        background: white;
+        border-radius: 24px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+        overflow: hidden;
+        border: none;
+    }
+    
+    .content-card-header {
+        padding: 1.5rem 2rem;
+        border-bottom: 1px solid #f0f0f0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .content-card-header h4 {
+        margin: 0;
+        font-weight: 700;
+        color: #333;
+    }
+    
+    .content-card-body {
+        padding: 1.5rem 2rem;
+    }
+    
+    /* Destination Grid */
+    .destination-grid-item {
+        position: relative;
+        border-radius: 16px;
+        overflow: hidden;
+        height: 180px;
+        cursor: pointer;
+        transition: all 0.4s ease;
+    }
+    
+    .destination-grid-item:hover {
+        transform: scale(1.03);
+    }
+    
+    .destination-grid-item img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: all 0.5s ease;
+    }
+    
+    .destination-grid-item:hover img {
+        transform: scale(1.1);
+    }
+    
+    .destination-overlay {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        padding: 1.5rem 1rem 1rem;
+        background: linear-gradient(transparent, rgba(0,0,0,0.8));
+        color: white;
+    }
+    
+    .destination-name {
+        font-weight: 700;
+        font-size: 1rem;
+        margin-bottom: 0.25rem;
+    }
+    
+    .destination-location {
+        font-size: 0.8rem;
+        opacity: 0.8;
+    }
+    
+    /* Product List Item */
+    .product-list-item {
+        display: flex;
+        align-items: center;
+        padding: 1rem;
+        border-radius: 16px;
+        transition: all 0.3s ease;
+        margin-bottom: 0.75rem;
+        background: #f8f9fa;
+    }
+    
+    .product-list-item:hover {
+        background: #f0f0f0;
+        transform: translateX(5px);
+    }
+    
+    .product-image {
+        width: 60px;
+        height: 60px;
+        border-radius: 12px;
+        object-fit: cover;
+    }
+    
+    .product-info {
+        flex: 1;
+        margin-left: 1rem;
+    }
+    
+    .product-name {
+        font-weight: 600;
+        color: #333;
+        margin-bottom: 0.25rem;
+    }
+    
+    .product-price {
+        color: #667eea;
+        font-weight: 700;
+    }
+    
+    /* Recent Activity */
+    .activity-timeline {
+        position: relative;
+        padding-left: 2rem;
+    }
+    
+    .activity-timeline::before {
+        content: '';
+        position: absolute;
+        left: 8px;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: linear-gradient(180deg, #667eea, #764ba2);
+    }
+    
+    .activity-item {
+        position: relative;
+        padding-bottom: 1.5rem;
+    }
+    
+    .activity-item::before {
+        content: '';
+        position: absolute;
+        left: -1.65rem;
+        top: 5px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: white;
+        border: 3px solid #667eea;
+    }
+    
+    .activity-item:last-child {
+        padding-bottom: 0;
+    }
+    
+    .activity-text {
+        font-weight: 500;
+        color: #333;
+    }
+    
+    .activity-time {
+        font-size: 0.8rem;
+        color: #999;
+    }
+    
+    /* View All Button */
+    .btn-view-all {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        border: none;
+        padding: 12px 30px;
+        border-radius: 30px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-block;
+    }
+    
+    .btn-view-all:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        color: white;
+    }
+    
+    /* Weather Widget */
+    .weather-widget {
+        background: linear-gradient(135deg, #4facfe, #00f2fe);
+        border-radius: 20px;
+        padding: 1.5rem;
+        color: white;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .weather-widget::before {
+        content: '☀️';
+        position: absolute;
+        right: -20px;
+        top: -20px;
+        font-size: 100px;
+        opacity: 0.2;
+    }
+    
+    .weather-temp {
+        font-size: 3rem;
+        font-weight: 800;
+    }
+    
+    /* Responsive Adjustments */
+    @media (max-width: 768px) {
+        .profile-header {
+            text-align: center;
+            padding: 1.5rem;
+        }
+        
+        .avatar-wrapper {
+            margin: 0 auto 1rem;
+        }
+        
+        .stat-card-advanced {
+            margin-bottom: 1rem;
+        }
+        
+        .quick-action-card {
+            margin-bottom: 1rem;
+        }
+    }
+    
+    /* Animations */
+    .fade-in-up {
+        animation: fadeInUp 0.6s ease forwards;
+        opacity: 0;
+    }
+    
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    .delay-1 { animation-delay: 0.1s; }
+    .delay-2 { animation-delay: 0.2s; }
+    .delay-3 { animation-delay: 0.3s; }
+    .delay-4 { animation-delay: 0.4s; }
+    .delay-5 { animation-delay: 0.5s; }
+    .delay-6 { animation-delay: 0.6s; }
+</style>
+
+<div class="dashboard-container">
+    <div class="container">
+        <!-- Profile Header -->
+        <div class="profile-header mb-4 fade-in-up">
+            <div class="row align-items-center">
+                <div class="col-auto">
+                    <div class="avatar-wrapper">
+                        <div class="avatar-circle-advanced">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <div class="online-indicator"></div>
+                    </div>
+                </div>
+                <div class="col text-white">
+                    <h2 class="mb-1 fw-bold">Welcome back, {{ user.username }}! 👋</h2>
+                    <p class="mb-0 opacity-75">
+                        <i class="fas fa-calendar-alt me-2"></i>
+                        {% now "l, F j, Y" %}
+                    </p>
+                    <p class="mb-0 opacity-75 mt-1">
+                        <i class="fas fa-map-marker-alt me-2"></i>
+                        Ready to explore Pakistan's beauty?
+                    </p>
+                </div>
+                <div class="col-auto d-none d-md-block">
+                    <a href="{% url 'home' %}" class="btn btn-light btn-lg px-4 rounded-pill">
+                        <i class="fas fa-compass me-2"></i>Start Exploring
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics Cards -->
+        <div class="row g-4 mb-4">
+            <div class="col-lg-3 col-md-6 fade-in-up delay-1">
+                <div class="stat-card-advanced destinations">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <div class="stat-icon-wrapper destinations text-white">
+                            <i class="fas fa-mountain"></i>
+                        </div>
+                        <span class="stat-trend up">
+                            <i class="fas fa-arrow-up me-1"></i>12%
+                        </span>
+                    </div>
+                    <div class="stat-value">{{ destinations.count|default:"15" }}+</div>
+                    <p class="text-muted mb-0">Destinations</p>
+                    <div class="progress mt-2" style="height: 4px;">
+                        <div class="progress-bar bg-primary" style="width: 75%;"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6 fade-in-up delay-2">
+                <div class="stat-card-advanced products">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <div class="stat-icon-wrapper products text-white">
+                            <i class="fas fa-shopping-bag"></i>
+                        </div>
+                        <span class="stat-trend up">
+                            <i class="fas fa-arrow-up me-1"></i>8%
+                        </span>
+                    </div>
+                    <div class="stat-value">{{ products.count|default:"50" }}+</div>
+                    <p class="text-muted mb-0">Local Products</p>
+                    <div class="progress mt-2" style="height: 4px;">
+                        <div class="progress-bar bg-success" style="width: 60%;"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6 fade-in-up delay-3">
+                <div class="stat-card-advanced bookings">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <div class="stat-icon-wrapper bookings text-white">
+                            <i class="fas fa-calendar-check"></i>
+                        </div>
+                        <span class="stat-trend up">
+                            <i class="fas fa-arrow-up me-1"></i>24%
+                        </span>
+                    </div>
+                    <div class="stat-value">{{ recent_bookings.count }}</div>
+                    <p class="text-muted mb-0">My Bookings</p>
+                    <div class="progress mt-2" style="height: 4px;">
+                        <div class="progress-bar bg-danger" style="width: 40%;"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6 fade-in-up delay-4">
+                <div class="stat-card-advanced transport">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <div class="stat-icon-wrapper transport text-white">
+                            <i class="fas fa-car"></i>
+                        </div>
+                        <span class="stat-trend up">
+                            <i class="fas fa-arrow-up me-1"></i>5%
+                        </span>
+                    </div>
+                    <div class="stat-value">20+</div>
+                    <p class="text-muted mb-0">Transport Options</p>
+                    <div class="progress mt-2" style="height: 4px;">
+                        <div class="progress-bar bg-info" style="width: 55%;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="row g-4 mb-4">
+            <div class="col-12">
+                <h4 class="fw-bold mb-3 fade-in-up delay-2">
+                    <i class="fas fa-bolt text-warning me-2"></i>Quick Actions
+                </h4>
+            </div>
+            <div class="col-lg-3 col-md-3 col-6 fade-in-up delay-2">
+                <a href="{% url 'content:destination_list' %}" class="quick-action-card">
+                    <div class="quick-action-icon explore">
+                        <i class="fas fa-map-marked-alt"></i>
+                    </div>
+                    <h6 class="mb-1 text-dark">Explore</h6>
+                    <small class="text-muted">Find Tours</small>
+                </a>
+            </div>
+            <div class="col-lg-3 col-md-3 col-6 fade-in-up delay-3">
+                <a href="{% url 'content:check_weather' %}" class="quick-action-card">
+                    <div class="quick-action-icon weather">
+                        <i class="fas fa-cloud-sun"></i>
+                    </div>
+                    <h6 class="mb-1 text-dark">Weather</h6>
+                    <small class="text-muted">Check Now</small>
+                </a>
+            </div>
+            {% comment %}
+            <div class="col-lg-2 col-md-4 col-6 fade-in-up delay-4">
+                <a href="{% url 'content:product_list' %}" class="quick-action-card">
+                    <div class="quick-action-icon shop">
+                        <i class="fas fa-shopping-cart"></i>
+                    </div>
+                    <h6 class="mb-1 text-dark">Shop</h6>
+                    <small class="text-muted">Local Products</small>
+                </a>
+            </div>
+            {% endcomment %}
+            <div class="col-lg-3 col-md-3 col-6 fade-in-up delay-4">
+                <a href="{% url 'content:cost_calculator' %}" class="quick-action-card">
+                    <div class="quick-action-icon calculator">
+                        <i class="fas fa-calculator"></i>
+                    </div>
+                    <h6 class="mb-1 text-dark">Calculator</h6>
+                    <small class="text-muted">Trip Cost</small>
+                </a>
+            </div>
+            <div class="col-lg-3 col-md-3 col-6 fade-in-up delay-5">
+                <a href="{% url 'chatbot' %}" class="quick-action-card">
+                    <div class="quick-action-icon chat">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                    <h6 class="mb-1 text-dark">AI Guide</h6>
+                    <small class="text-muted">Chat Now</small>
+                </a>
+            </div>
+        </div>
+
+        <!-- Main Content Area -->
+        <div class="row g-4">
+            <!-- Featured Destinations -->
+            <div class="col-lg-8 fade-in-up delay-3">
+                <div class="content-card h-100">
+                    <div class="content-card-header">
+                        <h4><i class="fas fa-fire text-danger me-2"></i>Featured Destinations</h4>
+                        <a href="{% url 'content:destination_list' %}" class="btn-view-all">
+                            View All <i class="fas fa-arrow-right ms-2"></i>
+                        </a>
+                    </div>
+                    <div class="content-card-body">
+                        <div class="row g-3">
+                            {% for destination in destinations|slice:":6" %}
+                            <div class="col-md-4 col-6">
+                                <div class="destination-grid-item">
+                                    {% if destination.image %}
+                                    <img src="{{ destination.image.url }}" alt="{{ destination.name }}">
+                                    {% else %}
+                                    <div class="bg-secondary w-100 h-100 d-flex align-items-center justify-content-center">
+                                        <i class="fas fa-mountain fa-3x text-white-50"></i>
+                                    </div>
+                                    {% endif %}
+                                    <div class="destination-overlay">
+                                        <div class="destination-name">{{ destination.name }}</div>
+                                        <div class="destination-location">
+                                            <i class="fas fa-map-marker-alt me-1"></i>{{ destination.city|default:"Pakistan" }}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% empty %}
+                            <div class="col-12 text-center py-4">
+                                <i class="fas fa-mountain fa-3x text-muted mb-3"></i>
+                                <p class="text-muted">No destinations available yet</p>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar -->
+            <div class="col-lg-4">
+                <!-- Weather Widget -->
+                <div class="weather-widget mb-4 fade-in-up delay-4">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h6 class="mb-1 opacity-75">Current Weather</h6>
+                            <div class="weather-temp">22°C</div>
+                            <p class="mb-0">
+                                <i class="fas fa-map-marker-alt me-1"></i>Islamabad
+                            </p>
+                        </div>
+                        <div class="text-end">
+                            <div style="font-size: 3rem;">☀️</div>
+                            <small>Sunny</small>
+                        </div>
+                    </div>
+                    <a href="{% url 'content:check_weather' %}" class="btn btn-light btn-sm mt-3 w-100">
+                        <i class="fas fa-search me-2"></i>Check Other Cities
+                    </a>
+                </div>
+
+                {% comment %}
+                <!-- Featured Products -->
+                <div class="content-card mb-4 fade-in-up delay-5">
+                    <div class="content-card-header">
+                        <h4><i class="fas fa-gem text-warning me-2"></i>Top Products</h4>
+                    </div>
+                    <div class="content-card-body">
+                        {% for product in products|slice:":4" %}
+                        <div class="product-list-item">
+                            {% if product.image %}
+                            <img src="{{ product.image.url }}" class="product-image" alt="{{ product.name }}">
+                            {% else %}
+                            <div class="product-image bg-light d-flex align-items-center justify-content-center">
+                                <i class="fas fa-box text-muted"></i>
+                            </div>
+                            {% endif %}
+                            <div class="product-info">
+                                <div class="product-name">{{ product.name }}</div>
+                                <div class="product-price">Rs. {{ product.price }}</div>
+                            </div>
+                            <i class="fas fa-chevron-right text-muted"></i>
+                        </div>
+                        {% empty %}
+                        <div class="text-center py-3">
+                            <i class="fas fa-box-open fa-2x text-muted mb-2"></i>
+                            <p class="text-muted mb-0">No products available</p>
+                        </div>
+                        {% endfor %}
+                        <a href="{% url 'content:product_list' %}" class="btn-view-all w-100 text-center mt-3">
+                            View All Products
+                        </a>
+                    </div>
+                </div>
+                {% endcomment %}
+
+                {% comment %}
+                <!-- Recent Activity -->
+                <div class="content-card fade-in-up delay-6">
+                    <div class="content-card-header">
+                        <h4><i class="fas fa-history text-info me-2"></i>Recent Activity</h4>
+                    </div>
+                    <div class="content-card-body">
+                        <div class="activity-timeline">
+                            <div class="activity-item">
+                                <div class="activity-text">Logged into dashboard</div>
+                                <div class="activity-time">Just now</div>
+                            </div>
+                            <div class="activity-item">
+                                <div class="activity-text">Account created</div>
+                                <div class="activity-time">{{ user.date_joined|date:"M j, Y" }}</div>
+                            </div>
+                            <div class="activity-item">
+                                <div class="activity-text">Exploring destinations</div>
+                                <div class="activity-time">Recently</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endcomment %}
+            </div>
+        </div>
+
+        <!-- My Bookings Section -->
+        <div class="row mt-4 fade-in-up delay-6">
+            <div class="col-12">
+                <div class="content-card">
+                    <div class="content-card-header">
+                        <h4><i class="fas fa-suitcase-rolling text-primary me-2"></i>My Recent Bookings</h4>
+                        {% comment %} Bookings feature coming soon
+                        <a href="{% url 'booking_list' %}" class="btn-view-all">
+                            View All <i class="fas fa-arrow-right ms-2"></i>
+                        </a>
+                        {% endcomment %}
+                    </div>
+                    <div class="content-card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Booking Ref</th>
+                                        <th>Destination</th>
+                                        <th>Travel Date</th>
+                                        <th>Travelers</th>
+                                        <th>Status</th>
+                                        <th>Total</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for booking in recent_bookings %}
+                                    <tr>
+                                        <td><strong>{{ booking.booking_reference }}</strong></td>
+                                        <td>{{ booking.package.name }}</td>
+                                        <td>{{ booking.travel_date|date:"M j, Y" }}</td>
+                                        <td>{{ booking.num_adults }} Adult(s){% if booking.num_children > 0 %}, {{ booking.num_children }} Child(ren){% endif %}</td>
+                                        <td>
+                                            <span class="badge rounded-pill 
+                                                {% if booking.status == 'confirmed' %}bg-success
+                                                {% elif booking.status == 'pending' %}bg-warning text-dark
+                                                {% elif booking.status == 'cancelled' %}bg-danger
+                                                {% else %}bg-secondary{% endif %}">
+                                                {{ booking.get_status_display }}
+                                            </span>
+                                        </td>
+                                        <td class="fw-bold text-success">PKR {{ booking.total_amount|floatformat:0 }}</td>
+                                        <td>
+                                            <a href="{% url 'packages:package_detail' booking.package.slug %}" class="btn btn-sm btn-outline-primary" title="View Package">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr>
+                                        <td colspan="7" class="text-center py-4">
+                                            <i class="fas fa-suitcase fa-3x text-muted mb-3"></i>
+                                            <p class="text-muted mb-3">You haven't made any bookings yet</p>
+                                            <a href="{% url 'packages:package_list' %}" class="btn btn-primary">
+                                                <i class="fas fa-plus me-2"></i>Book Your First Trip
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

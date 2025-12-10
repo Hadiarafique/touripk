@@ -1,0 +1,784 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Discover Pakistan | TouriPK{% endblock %}
+
+{% block content %}
+<style>
+    /* Hero Section with Slider */
+    .hero-home {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    /* Image Slider Background */
+    .hero-slider-bg {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 0;
+    }
+    
+    .hero-slide-bg {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        transition: opacity 2s ease-in-out, transform 20s ease-in-out;
+        background-size: cover;
+        background-position: center;
+        transform: scale(1);
+    }
+    
+    .hero-slide-bg.active {
+        opacity: 1;
+        transform: scale(1.1);
+    }
+    
+    .hero-slide-bg::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(135deg, rgba(102, 126, 234, 0.5) 0%, rgba(118, 75, 162, 0.5) 100%);
+    }
+    
+    .hero-content-wrapper {
+        position: relative;
+        z-index: 10;
+    }
+    
+    /* Slider Navigation Dots */
+    .slider-dots {
+        position: absolute;
+        bottom: 30px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 12px;
+        z-index: 10;
+    }
+    
+    .slider-dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: rgba(255,255,255,0.4);
+        border: 2px solid white;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .slider-dot.active {
+        background: white;
+        transform: scale(1.3);
+    }
+    
+    .slider-dot:hover {
+        background: rgba(255,255,255,0.7);
+    }
+    
+    /* Image Info Overlay */
+    .slide-info {
+        position: absolute;
+        bottom: 80px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 10;
+        text-align: center;
+        opacity: 0;
+        transition: opacity 0.8s ease 0.5s;
+        pointer-events: none;
+    }
+    
+    .slide-info.active {
+        opacity: 1;
+    }
+    
+    .slide-location {
+        font-size: 2rem;
+        font-weight: 800;
+        color: white;
+        text-shadow: 2px 3px 10px rgba(0,0,0,0.5);
+        margin-bottom: 8px;
+        letter-spacing: 1px;
+    }
+    
+    .slide-description {
+        font-size: 1.1rem;
+        color: rgba(255,255,255,0.95);
+        text-shadow: 1px 2px 6px rgba(0,0,0,0.4);
+        font-weight: 400;
+        max-width: 600px;
+        margin: 0 auto;
+    }
+    
+    .hero-title-main {
+        font-size: 4.5rem;
+        font-weight: 900;
+        color: white;
+        text-shadow: 2px 4px 20px rgba(0,0,0,0.3);
+        margin-bottom: 1.5rem;
+        line-height: 1.1;
+    }
+    
+    .hero-subtitle-main {
+        font-size: 1.5rem;
+        color: rgba(255,255,255,0.95);
+        text-shadow: 1px 2px 10px rgba(0,0,0,0.2);
+        margin-bottom: 3rem;
+        font-weight: 300;
+    }
+    
+    .hero-buttons {
+        display: flex;
+        gap: 20px;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+    
+    .btn-hero-main {
+        padding: 18px 40px;
+        font-size: 1.1rem;
+        font-weight: 700;
+        border-radius: 50px;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+    }
+    
+    .btn-primary-hero {
+        background: white;
+        color: #667eea;
+        border: none;
+    }
+    
+    .btn-primary-hero:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 20px 40px rgba(255,255,255,0.3);
+    }
+    
+    .btn-outline-hero {
+        background: transparent;
+        color: white;
+        border: 2px solid rgba(255,255,255,0.8);
+    }
+    
+    .btn-outline-hero:hover {
+        background: rgba(255,255,255,0.1);
+        border-color: white;
+        transform: translateY(-5px);
+    }
+    
+    /* Features Section */
+    .features-section {
+        padding: 80px 0;
+        background: white;
+    }
+    
+    .feature-card {
+        text-align: center;
+        padding: 40px 30px;
+        border-radius: 24px;
+        transition: all 0.4s ease;
+        background: white;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+    }
+    
+    .feature-card:hover {
+        transform: translateY(-15px);
+        box-shadow: 0 25px 60px rgba(0,0,0,0.15);
+    }
+    
+    .feature-icon {
+        width: 80px;
+        height: 80px;
+        margin: 0 auto 25px;
+        border-radius: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2.5rem;
+    }
+    
+    .feature-icon.destinations {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+    }
+    
+    .feature-icon.packages {
+        background: linear-gradient(135deg, #11998e, #38ef7d);
+        color: white;
+    }
+    
+    .feature-icon.calculator {
+        background: linear-gradient(135deg, #f093fb, #f5576c);
+        color: white;
+    }
+    
+    .feature-icon.chatbot {
+        background: linear-gradient(135deg, #4facfe, #00f2fe);
+        color: white;
+    }
+    
+    .feature-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #1a1a2e;
+        margin-bottom: 15px;
+    }
+    
+    .feature-desc {
+        color: #666;
+        line-height: 1.7;
+        margin-bottom: 20px;
+    }
+    
+    .feature-link {
+        color: #667eea;
+        font-weight: 600;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.3s ease;
+    }
+    
+    .feature-link:hover {
+        gap: 12px;
+        color: #764ba2;
+    }
+    
+    /* CTA Section */
+    .cta-section {
+        padding: 100px 0;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .cta-section::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M11 18c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm48 25c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7z' fill='%23ffffff' fill-opacity='0.05'/%3E%3C/svg%3E");
+    }
+    
+    .cta-title {
+        font-size: 3rem;
+        font-weight: 800;
+        color: white;
+        margin-bottom: 25px;
+        text-shadow: 2px 4px 15px rgba(0,0,0,0.2);
+    }
+    
+    .cta-text {
+        font-size: 1.3rem;
+        color: rgba(255,255,255,0.9);
+        margin-bottom: 40px;
+    }
+    
+    @media (max-width: 768px) {
+        .hero-title-main { font-size: 2.5rem; }
+        .hero-subtitle-main { font-size: 1.2rem; }
+        .hero-buttons { flex-direction: column; align-items: stretch; }
+        .btn-hero-main { justify-content: center; }
+        .cta-title { font-size: 2rem; }
+        .slide-location { font-size: 1.5rem; }
+        .slide-description { font-size: 0.95rem; padding: 0 20px; }
+    }
+    
+    /* Featured Destinations Section */
+    .featured-destinations {
+        padding: 80px 0;
+        background: #f8f9fa;
+    }
+    
+    .section-header {
+        text-align: center;
+        margin-bottom: 60px;
+    }
+    
+    .section-title {
+        font-size: 2.5rem;
+        font-weight: 800;
+        color: #1a1a2e;
+        margin-bottom: 15px;
+    }
+    
+    .section-subtitle {
+        font-size: 1.1rem;
+        color: #666;
+        max-width: 600px;
+        margin: 0 auto;
+    }
+    
+    .destination-card {
+        background: white;
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+    
+    .destination-card:hover {
+        transform: translateY(-15px);
+        box-shadow: 0 25px 60px rgba(0,0,0,0.15);
+    }
+    
+    .destination-image {
+        position: relative;
+        height: 250px;
+        overflow: hidden;
+    }
+    
+    .destination-image img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.6s ease;
+    }
+    
+    .destination-card:hover .destination-image img {
+        transform: scale(1.15);
+    }
+    
+    .destination-badge {
+        position: absolute;
+        top: 15px;
+        right: 15px;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        padding: 8px 16px;
+        border-radius: 25px;
+        font-size: 0.85rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    }
+    
+    .destination-overlay {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: linear-gradient(to top, rgba(0,0,0,0.8), transparent);
+        padding: 20px;
+        color: white;
+    }
+    
+    .destination-name {
+        font-size: 1.5rem;
+        font-weight: 800;
+        margin: 0;
+        text-shadow: 1px 2px 4px rgba(0,0,0,0.3);
+    }
+    
+    .destination-location {
+        font-size: 0.9rem;
+        opacity: 0.9;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        margin-top: 5px;
+    }
+    
+    .destination-content {
+        padding: 25px;
+        flex-grow: 1;
+        display: flex;
+        flex-direction: column;
+    }
+    
+    .destination-description {
+        color: #666;
+        line-height: 1.7;
+        margin-bottom: 20px;
+        flex-grow: 1;
+    }
+    
+    .destination-meta {
+        display: flex;
+        justify-content: space-between;
+        padding-top: 15px;
+        border-top: 1px solid #eee;
+        margin-bottom: 20px;
+    }
+    
+    .meta-item {
+        text-align: center;
+    }
+    
+    .meta-label {
+        font-size: 0.75rem;
+        color: #999;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 5px;
+    }
+    
+    .meta-value {
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: #667eea;
+    }
+    
+    .view-destination-btn {
+        display: block;
+        width: 100%;
+        padding: 12px;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        text-align: center;
+        text-decoration: none;
+        border-radius: 12px;
+        font-weight: 700;
+        transition: all 0.3s ease;
+    }
+    
+    .view-destination-btn:hover {
+        background: linear-gradient(135deg, #764ba2, #667eea);
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+    }
+    
+    .no-destinations {
+        text-align: center;
+        padding: 60px 20px;
+        color: #999;
+    }
+    
+    .no-destinations i {
+        font-size: 4rem;
+        margin-bottom: 20px;
+        color: #ddd;
+    }
+</style>
+
+<!-- Hero Section with Animated Slider -->
+<div class="hero-home">
+    <!-- Background Image Slider -->
+    <div class="hero-slider-bg">
+        <div class="hero-slide-bg active" style="background-image: url('/media/destinations/hunza-valley.jpg');" data-location="Hunza Valley" data-description="The crown jewel of Northern Pakistan with majestic peaks and ancient forts"></div>
+        <div class="hero-slide-bg" style="background-image: url('/media/destinations/fairy-meadows.jpg');" data-location="Fairy Meadows" data-description="A paradise on earth with breathtaking views of Nanga Parbat"></div>
+        <div class="hero-slide-bg" style="background-image: url('/media/destinations/swat-valley.jpg');" data-location="Swat Valley" data-description="The Switzerland of Pakistan with lush green landscapes and rich culture"></div>
+        <div class="hero-slide-bg" style="background-image: url('/media/destinations/kalash-valley.jpg');" data-location="Kalash Valley" data-description="Experience the unique culture and traditions of the Kalash people"></div>
+        <div class="hero-slide-bg" style="background-image: url('/media/destinations/k2-basecamp.jpg');" data-location="K2 Base Camp" data-description="Trek to the base of the world's second highest mountain"></div>
+    </div>
+    
+    <!-- Image Info Overlay -->
+    <div class="slide-info active">
+        <h3 class="slide-location">Hunza Valley</h3>
+        <p class="slide-description">The crown jewel of Northern Pakistan with majestic peaks and ancient forts</p>
+    </div>
+    
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-12 hero-content-wrapper text-center">
+                <h1 class="hero-title-main">Discover Pakistan's Hidden Gems</h1>
+                <p class="hero-subtitle-main">
+                    Explore breathtaking mountains, valleys, and cultural wonders of Northern Pakistan
+                </p>
+                <div class="hero-buttons">
+                    <a href="{% url 'content:destination_list' %}" class="btn-hero-main btn-primary-hero">
+                        <i class="fas fa-map-marked-alt"></i>
+                        Explore Destinations
+                    </a>
+                    {# Tour Packages feature coming soon #}
+                    {% comment %} <a href="{% url 'packages:package_list' %}" class="btn-hero-main btn-outline-hero">
+                        <i class="fas fa-suitcase"></i>
+                        View Packages
+                    </a> {% endcomment %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Slider Navigation Dots -->
+    <div class="slider-dots">
+        <span class="slider-dot active" data-slide="0"></span>
+        <span class="slider-dot" data-slide="1"></span>
+        <span class="slider-dot" data-slide="2"></span>
+        <span class="slider-dot" data-slide="3"></span>
+        <span class="slider-dot" data-slide="4"></span>
+    </div>
+</div>
+
+<!-- Featured Destinations Section -->
+<section class="featured-destinations">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="section-title">Featured Destinations</h2>
+            <p class="section-subtitle">
+                Explore our handpicked collection of Pakistan's most stunning locations
+            </p>
+        </div>
+        
+        {% if featured_destinations %}
+        <div class="row g-4">
+            {% for destination in featured_destinations %}
+            <div class="col-md-6 col-lg-4">
+                <article class="destination-card">
+                    <div class="destination-image">
+                        {% if destination.image %}
+                        <img src="{{ destination.image.url }}" alt="{{ destination.name }}">
+                        {% else %}
+                        <img src="{% static 'images/placeholder.jpg' %}" alt="{{ destination.name }}">
+                        {% endif %}
+                        <span class="destination-badge">
+                            <i class="fas fa-star"></i> Featured
+                        </span>
+                        <div class="destination-overlay">
+                            <h3 class="destination-name">{{ destination.name }}</h3>
+                            <p class="destination-location">
+                                <i class="fas fa-map-marker-alt"></i>
+                                {{ destination.city }}{% if destination.city %}, {% endif %}{{ destination.country }}
+                            </p>
+                        </div>
+                    </div>
+                    <div class="destination-content">
+                        <p class="destination-description">
+                            {{ destination.description|truncatewords:20 }}
+                        </p>
+                        <div class="destination-meta">
+                            <div class="meta-item">
+                                <div class="meta-label">Difficulty</div>
+                                <div class="meta-value">{{ destination.difficulty_level|title }}</div>
+                            </div>
+                            <div class="meta-item">
+                                <div class="meta-label">Min Days</div>
+                                <div class="meta-value">{{ destination.min_days }} Days</div>
+                            </div>
+                            <div class="meta-item">
+                                <div class="meta-label">Rating</div>
+                                <div class="meta-value">
+                                    {% if destination.get_average_rating > 0 %}
+                                    {{ destination.get_average_rating|floatformat:1 }} <i class="fas fa-star" style="font-size: 0.8rem;"></i>
+                                    {% else %}
+                                    New
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        <a href="{% url 'content:destination_detail' destination.pk %}" class="view-destination-btn">
+                            View Details <i class="fas fa-arrow-right ms-2"></i>
+                        </a>
+                    </div>
+                </article>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="no-destinations">
+            <i class="fas fa-mountain"></i>
+            <h4>No Featured Destinations Yet</h4>
+            <p>Check back soon for amazing destinations!</p>
+        </div>
+        {% endif %}
+        
+        <div class="text-center mt-5">
+            <a href="{% url 'content:destination_list' %}" class="btn-hero-main btn-primary-hero">
+                <i class="fas fa-compass"></i>
+                View All Destinations
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="features-section">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 style="font-size: 2.5rem; font-weight: 800; color: #1a1a2e; margin-bottom: 15px;">
+                Everything You Need for Your Journey
+            </h2>
+            <p style="font-size: 1.1rem; color: #666; max-width: 600px; margin: 0 auto;">
+                Plan, book, and explore Pakistan with our comprehensive travel platform
+            </p>
+        </div>
+        
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-3">
+                <div class="feature-card">
+                    <div class="feature-icon destinations">
+                        <i class="fas fa-mountain"></i>
+                    </div>
+                    <h3 class="feature-title">Destinations</h3>
+                    <p class="feature-desc">
+                        Discover stunning locations across Northern Pakistan with detailed guides
+                    </p>
+                    <a href="{% url 'content:destination_list' %}" class="feature-link">
+                        Explore Now <i class="fas fa-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+            
+            <div class="col-md-6 col-lg-3">
+                <div class="feature-card">
+                    <div class="feature-icon packages">
+                        <i class="fas fa-box-open"></i>
+                    </div>
+                    <h3 class="feature-title">Tour Packages</h3>
+                    <p class="feature-desc">
+                        Choose from curated tour packages with the best travel companies
+                    </p>
+                    {% comment %} <a href="{% url 'packages:package_list' %}" class="feature-link">
+                        View Packages <i class="fas fa-arrow-right"></i>
+                    </a> {% endcomment %}
+                </div>
+            </div>
+            
+            <div class="col-md-6 col-lg-3">
+                <div class="feature-card">
+                    <div class="feature-icon calculator">
+                        <i class="fas fa-calculator"></i>
+                    </div>
+                    <h3 class="feature-title">Cost Calculator</h3>
+                    <p class="feature-desc">
+                        Plan your budget with our intelligent trip cost calculator
+                    </p>
+                    <a href="{% url 'content:cost_calculator' %}" class="feature-link">
+                        Calculate Now <i class="fas fa-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+            
+            <div class="col-md-6 col-lg-3">
+                <div class="feature-card">
+                    <div class="feature-icon chatbot">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                    <h3 class="feature-title">AI Assistant</h3>
+                    <p class="feature-desc">
+                        Get instant answers about destinations, packages, and travel tips
+                    </p>
+                    {% if user.is_authenticated %}
+                    <a href="{% url 'chatbot' %}" class="feature-link">
+                        Chat Now <i class="fas fa-arrow-right"></i>
+                    </a>
+                    {% else %}
+                    <a href="{% url 'login' %}" class="feature-link">
+                        Login to Chat <i class="fas fa-arrow-right"></i>
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA Section -->
+<section class="cta-section">
+    <div class="container text-center">
+        <h2 class="cta-title">Ready to Start Your Adventure?</h2>
+        <p class="cta-text">
+            Join thousands of travelers exploring Pakistan's natural beauty
+        </p>
+        <div class="hero-buttons">
+            {% if user.is_authenticated %}
+            <a href="{% url 'dashboard' %}" class="btn-hero-main btn-primary-hero">
+                <i class="fas fa-tachometer-alt"></i>
+                Go to Dashboard
+            </a>
+            {% else %}
+            <a href="{% url 'register' %}" class="btn-hero-main btn-primary-hero">
+                <i class="fas fa-user-plus"></i>
+                Sign Up Now
+            </a>
+            <a href="{% url 'login' %}" class="btn-hero-main btn-outline-hero">
+                <i class="fas fa-sign-in-alt"></i>
+                Login
+            </a>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<script>
+// Hero Image Slider with Ken Burns Effect and Info Display
+document.addEventListener('DOMContentLoaded', function() {
+    const slides = document.querySelectorAll('.hero-slide-bg');
+    const dots = document.querySelectorAll('.slider-dot');
+    const slideInfo = document.querySelector('.slide-info');
+    const locationText = slideInfo.querySelector('.slide-location');
+    const descriptionText = slideInfo.querySelector('.slide-description');
+    let currentSlide = 0;
+    const totalSlides = slides.length;
+    
+    function updateSlideInfo(index) {
+        const slide = slides[index];
+        const location = slide.getAttribute('data-location');
+        const description = slide.getAttribute('data-description');
+        
+        // Fade out
+        slideInfo.classList.remove('active');
+        
+        // Update text after fade out
+        setTimeout(() => {
+            locationText.textContent = location;
+            descriptionText.textContent = description;
+            // Fade in
+            slideInfo.classList.add('active');
+        }, 300);
+    }
+    
+    function showSlide(index) {
+        // Remove active class from all slides and dots
+        slides.forEach((slide, i) => {
+            slide.classList.remove('active');
+            // Reset transform for non-active slides
+            if (i !== index) {
+                setTimeout(() => {
+                    slide.style.transform = 'scale(1)';
+                }, 2000);
+            }
+        });
+        dots.forEach(dot => dot.classList.remove('active'));
+        
+        // Add active class to current slide and dot
+        slides[index].classList.add('active');
+        dots[index].classList.add('active');
+        
+        // Update slide info
+        updateSlideInfo(index);
+    }
+    
+    function nextSlide() {
+        currentSlide = (currentSlide + 1) % totalSlides;
+        showSlide(currentSlide);
+    }
+    
+    // Auto-advance slides every 6 seconds
+    let slideInterval = setInterval(nextSlide, 6000);
+    
+    // Dot navigation
+    dots.forEach((dot, index) => {
+        dot.addEventListener('click', () => {
+            currentSlide = index;
+            showSlide(currentSlide);
+            // Reset interval on manual navigation
+            clearInterval(slideInterval);
+            slideInterval = setInterval(nextSlide, 6000);
+        });
+    });
+});
+</script>
+{% endblock %}
